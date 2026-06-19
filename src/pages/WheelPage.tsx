@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Sparkles, AlertCircle } from 'lucide-react'
+import { Sparkles, AlertCircle, BookOpen, Trophy } from 'lucide-react'
 import Wheel from '@/components/Wheel'
 import ResultModal from '@/components/ResultModal'
-import { useGameStore, DAILY_SPINS } from '@/store/gameStore'
+import { useGameStore, DAILY_SPINS, SECTOR_COUNT } from '@/store/gameStore'
 import type { WheelSector } from '@/data/sectors'
 import { playSpinStartSound, playSpinStopSound } from '@/utils/audio'
 
@@ -14,20 +14,30 @@ export default function WheelPage() {
     isSpinning,
     currentResult,
     showResult,
+    hasMasterBadge,
     initFromStorage,
     decrementSpin,
     setSpinning,
     setResult,
     setShowResult,
+    recordSpinResult,
+    getUnlockedCount,
   } = useGameStore()
 
   const [spinKey, setSpinKey] = useState(0)
   const [showFlash, setShowFlash] = useState(false)
   const [wheelSize, setWheelSize] = useState(480)
+  const [unlockedCount, setUnlockedCount] = useState(0)
+  const [isNewUnlock, setIsNewUnlock] = useState(false)
+  const [isMasterUnlocked, setIsMasterUnlocked] = useState(false)
 
   useEffect(() => {
     initFromStorage()
   }, [initFromStorage])
+
+  useEffect(() => {
+    setUnlockedCount(getUnlockedCount())
+  }, [getUnlockedCount, showResult])
 
   useEffect(() => {
     const handleResize = () => {
@@ -42,6 +52,8 @@ export default function WheelPage() {
     playSpinStartSound()
     decrementSpin()
     setSpinning(true)
+    setIsNewUnlock(false)
+    setIsMasterUnlocked(false)
   }, [decrementSpin, setSpinning])
 
   const handleSpinComplete = useCallback(
@@ -49,11 +61,15 @@ export default function WheelPage() {
       playSpinStopSound()
       setShowFlash(true)
       setTimeout(() => setShowFlash(false), 600)
+      const { isNewUnlock: newUnlock, isMasterUnlocked: master } = recordSpinResult(sector)
+      setIsNewUnlock(newUnlock)
+      setIsMasterUnlocked(master)
       setResult(sector)
       setSpinning(false)
       setShowResult(true)
+      setUnlockedCount(getUnlockedCount())
     },
-    [setResult, setSpinning, setShowResult],
+    [recordSpinResult, setResult, setSpinning, setShowResult, getUnlockedCount],
   )
 
   const handleClick = () => {
@@ -64,12 +80,36 @@ export default function WheelPage() {
   const hasNoSpins = remainingSpins <= 0 && !isSpinning
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 relative">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-6 md:py-8 relative">
       {showFlash && (
         <div className="fixed inset-0 z-[60] bg-white pointer-events-none animate-flash" />
       )}
 
-      <header className="text-center mb-8">
+      <div className="absolute top-4 left-0 right-0 flex items-center justify-between px-4 md:px-8 z-30">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/codex')}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 transition-all border border-white/10 hover:border-neon-pink/40 text-white/80 hover:text-white"
+          >
+            <BookOpen size={16} />
+            <span className="text-sm font-medium">命运图鉴</span>
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-neon-gold/20 text-neon-gold border border-neon-gold/40">
+              {unlockedCount}/{SECTOR_COUNT}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {hasMasterBadge && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-neon-gold/20 to-neon-pink/20 border border-neon-gold/40 animate-glow">
+              <Trophy className="text-neon-gold" size={16} />
+              <span className="text-xs font-bold text-neon-gold">命运大师</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <header className="text-center mt-16 md:mt-8 mb-6 md:mb-8">
         <div className="flex items-center justify-center gap-2 mb-3">
           <Sparkles className="text-neon-gold" size={24} />
           <h1 className="text-4xl md:text-5xl font-bold font-display bg-gradient-to-r from-neon-pink via-neon-gold to-neon-blue bg-clip-text text-transparent drop-shadow-lg">
@@ -82,7 +122,7 @@ export default function WheelPage() {
         </p>
       </header>
 
-      <div className="mb-8 flex-shrink-0">
+      <div className="mb-6 md:mb-8 flex-shrink-0">
         <Wheel
           spinKey={spinKey}
           size={wheelSize}
@@ -130,12 +170,20 @@ export default function WheelPage() {
 
         <div className="text-center">
           {hasNoSpins ? (
-            <button
-              onClick={() => navigate('/assessment')}
-              className="text-neon-blue hover:text-neon-pink transition-colors text-sm underline underline-offset-4 decoration-dashed"
-            >
-              去做完整测评 →
-            </button>
+            <div className="flex flex-col items-center gap-3">
+              <button
+                onClick={() => navigate('/assessment')}
+                className="text-neon-blue hover:text-neon-pink transition-colors text-sm underline underline-offset-4 decoration-dashed"
+              >
+                去做完整测评 →
+              </button>
+              <button
+                onClick={() => navigate('/codex')}
+                className="text-neon-gold hover:text-neon-pink transition-colors text-xs underline underline-offset-2 decoration-dashed"
+              >
+                查看命运图鉴 📖
+              </button>
+            </div>
           ) : (
             <p className="text-white/50 text-sm flex items-center justify-center gap-1.5">
               <AlertCircle size={14} />
@@ -148,7 +196,7 @@ export default function WheelPage() {
         </div>
       </div>
 
-      <footer className="mt-12 text-center">
+      <footer className="mt-10 md:mt-12 text-center">
         <p className="text-white/30 text-xs">
           抽到的人设可以带入测评页做彩蛋哦 ✨
         </p>
@@ -157,6 +205,8 @@ export default function WheelPage() {
       {showResult && currentResult && (
         <ResultModal
           sector={currentResult}
+          isNewUnlock={isNewUnlock}
+          isMasterUnlocked={isMasterUnlocked}
           onClose={() => setShowResult(false)}
         />
       )}

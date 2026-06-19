@@ -1,14 +1,21 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Copy, Check, Sparkles, ArrowRight, X } from 'lucide-react'
+import { Copy, Check, Sparkles, ArrowRight, X, Unlock, Trophy, BookOpen } from 'lucide-react'
 import type { WheelSector } from '@/data/sectors'
 
 interface ResultModalProps {
   sector: WheelSector
+  isNewUnlock?: boolean
+  isMasterUnlocked?: boolean
   onClose: () => void
 }
 
-export default function ResultModal({ sector, onClose }: ResultModalProps) {
+export default function ResultModal({
+  sector,
+  isNewUnlock = false,
+  isMasterUnlocked = false,
+  onClose,
+}: ResultModalProps) {
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
 
@@ -51,6 +58,10 @@ export default function ResultModal({ sector, onClose }: ResultModalProps) {
     navigate('/assessment')
   }
 
+  const handleGoCodex = () => {
+    navigate('/codex')
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
@@ -81,13 +92,35 @@ export default function ResultModal({ sector, onClose }: ResultModalProps) {
             <X size={18} />
           </button>
 
+          {isMasterUnlocked && (
+            <div className="relative z-10 flex items-center justify-center gap-2 py-2.5 bg-gradient-to-r from-neon-gold/30 via-neon-pink/30 to-neon-gold/30 border-b border-neon-gold/40 animate-pop-in">
+              <Trophy className="text-neon-gold animate-pulse" size={18} />
+              <span className="text-sm font-bold text-neon-gold tracking-wide drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]">
+                ✦ 命运大师 成就解锁 ✦
+              </span>
+              <Trophy className="text-neon-gold animate-pulse" size={18} />
+            </div>
+          )}
+
+          {isNewUnlock && !isMasterUnlocked && (
+            <div className="relative z-10 flex items-center justify-center gap-2 py-2.5 bg-gradient-to-r from-neon-blue/25 via-neon-pink/25 to-neon-blue/25 border-b border-neon-pink/40 animate-pop-in">
+              <Unlock className="text-neon-blue" size={16} />
+              <span className="text-sm font-bold bg-gradient-to-r from-neon-blue via-neon-pink to-neon-gold bg-clip-text text-transparent">
+                ✦ 新角色解锁！已加入命运图鉴 ✦
+              </span>
+              <Unlock className="text-neon-pink" size={16} />
+            </div>
+          )}
+
           <div
             className="h-24 flex items-center justify-center relative overflow-hidden"
             style={{ background: `linear-gradient(135deg, ${sector.color}cc, ${sector.color}66)` }}
           >
             <Sparkles className="absolute top-3 left-4 text-white/40" size={16} />
             <Sparkles className="absolute bottom-3 right-8 text-white/40" size={14} />
-            <div className="text-7xl drop-shadow-lg">{sector.emoji}</div>
+            <div className={`text-7xl drop-shadow-lg ${isNewUnlock ? 'animate-pop-in' : ''}`}>
+              {sector.emoji}
+            </div>
           </div>
 
           <div className="p-6">
@@ -109,7 +142,26 @@ export default function ResultModal({ sector, onClose }: ResultModalProps) {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            {isMasterUnlocked && (
+              <div className="mb-5 rounded-2xl p-4 border-2 border-neon-gold/40 bg-gradient-to-br from-neon-gold/10 to-neon-pink/10">
+                <div className="flex items-start gap-3">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-neon-gold to-neon-pink">
+                    <Trophy className="text-mystic-deep" size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-neon-gold mb-1">
+                      成就：命运大师
+                    </h3>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      恭喜你集齐全部 8 种人设！命运齿轮已完全为你转动——
+                      你是真正的百变灵魂，未来可期，好运无穷 🌟
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 mb-3">
               <button
                 onClick={handleCopy}
                 className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-medium transition-all duration-300 border-2"
@@ -134,6 +186,14 @@ export default function ResultModal({ sector, onClose }: ResultModalProps) {
                 <ArrowRight size={18} />
               </button>
             </div>
+
+            <button
+              onClick={handleGoCodex}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl font-medium text-white/80 hover:text-white transition-all duration-300 border border-white/15 hover:border-neon-blue/40 bg-white/5 hover:bg-white/10"
+            >
+              <BookOpen size={16} />
+              <span className="text-sm">查看命运图鉴</span>
+            </button>
           </div>
         </div>
       </div>

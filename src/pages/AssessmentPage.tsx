@@ -1,7 +1,16 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Sparkles, CheckCircle2, Loader2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Sparkles,
+  CheckCircle2,
+  Loader2,
+  Unlock,
+  Lock,
+} from 'lucide-react'
 import PersonaBadge from '@/components/PersonaBadge'
+import { useGameStore } from '@/store/gameStore'
+import { SECTORS } from '@/data/sectors'
 
 interface PersonaData {
   persona: string
@@ -44,11 +53,17 @@ const QUESTIONS = [
 
 export default function AssessmentPage() {
   const navigate = useNavigate()
+  const { isUnlocked, initFromStorage } = useGameStore()
+
   const [persona, setPersona] = useState<PersonaData | null>(null)
   const [currentStep, setCurrentStep] = useState(0)
   const [answers, setAnswers] = useState<number[]>([])
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    initFromStorage()
+  }, [initFromStorage])
 
   useEffect(() => {
     try {
@@ -60,6 +75,9 @@ export default function AssessmentPage() {
       // ignore
     }
   }, [])
+
+  const personaId = SECTORS.find((s) => s.persona === persona?.persona)?.id
+  const personaUnlocked = personaId ? isUnlocked(personaId) : false
 
   const handleSelect = (optionIndex: number) => {
     if (submitted) return
@@ -100,11 +118,32 @@ export default function AssessmentPage() {
         {persona && (
           <div className="flex items-center gap-2">
             <span className="text-xs text-white/50">今日人设</span>
-            <PersonaBadge
-              emoji={persona.emoji}
-              persona={persona.persona}
-              color={persona.color}
-            />
+            <div className="flex flex-col items-end gap-1">
+              <PersonaBadge
+                emoji={persona.emoji}
+                persona={persona.persona}
+                color={persona.color}
+              />
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border ${
+                  personaUnlocked
+                    ? 'text-neon-blue border-neon-blue/40 bg-neon-blue/10'
+                    : 'text-white/40 border-white/15 bg-white/5'
+                }`}
+              >
+                {personaUnlocked ? (
+                  <>
+                    <Unlock size={9} />
+                    图鉴中已解锁
+                  </>
+                ) : (
+                  <>
+                    <Lock size={9} />
+                    尚未收录至图鉴
+                  </>
+                )}
+              </span>
+            </div>
           </div>
         )}
       </header>
@@ -179,9 +218,30 @@ export default function AssessmentPage() {
                   测评完成！
                 </h2>
                 {persona && (
-                  <p className="text-white/60 text-sm">
-                    彩蛋人设「{persona.emoji} {persona.persona}」已同步展示 ✨
-                  </p>
+                  <div className="flex flex-col items-center gap-2">
+                    <p className="text-white/60 text-sm">
+                      彩蛋人设「{persona.emoji} {persona.persona}」已同步展示 ✨
+                    </p>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full border ${
+                        personaUnlocked
+                          ? 'text-neon-blue border-neon-blue/40 bg-neon-blue/10'
+                          : 'text-white/40 border-white/15 bg-white/5'
+                      }`}
+                    >
+                      {personaUnlocked ? (
+                        <>
+                          <Unlock size={10} />
+                          该人设已在图鉴中解锁
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={10} />
+                          该人设尚未收录至图鉴（返回转盘可解锁）
+                        </>
+                      )}
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -198,17 +258,26 @@ export default function AssessmentPage() {
                 </p>
               </div>
 
-              <button
-                onClick={() => navigate('/')}
-                className="inline-flex items-center gap-2 px-8 py-3 rounded-full font-medium text-white transition-all duration-300 hover:scale-105 active:scale-95"
-                style={{
-                  background: 'linear-gradient(135deg, #FF2D95, #9B59B6, #00F0FF)',
-                  boxShadow: '0 4px 20px rgba(255,45,149,0.4)',
-                }}
-              >
-                <ArrowLeft size={18} />
-                再抽一次转盘
-              </button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  onClick={() => navigate('/')}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-medium text-white transition-all duration-300 hover:scale-105 active:scale-95"
+                  style={{
+                    background: 'linear-gradient(135deg, #FF2D95, #9B59B6, #00F0FF)',
+                    boxShadow: '0 4px 20px rgba(255,45,149,0.4)',
+                  }}
+                >
+                  <ArrowLeft size={18} />
+                  再抽一次转盘
+                </button>
+                <button
+                  onClick={() => navigate('/codex')}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-medium text-white/90 hover:text-white transition-all duration-300 border border-white/20 hover:border-neon-gold/40 bg-white/5 hover:bg-white/10"
+                >
+                  <Unlock size={16} />
+                  查看命运图鉴
+                </button>
+              </div>
             </div>
           </div>
         )}
